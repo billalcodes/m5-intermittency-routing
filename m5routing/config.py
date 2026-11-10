@@ -21,6 +21,11 @@ CV2_THRESHOLD = 0.49
 
 SBC_LABELS = ["smooth", "erratic", "intermittent", "lumpy"]
 
+ML_LAGS = [28, 35, 42, 56]
+ML_ROLL = [7, 28, 56]
+ML_TRAIN_WINDOW_DAYS = 365
+ML_CATEGORICALS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
+
 
 def ensure_dirs():
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)

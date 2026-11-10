@@ -1,3 +1,3 @@
-from . import config, data, classification
+from . import config, data, classification, panel, evaluation, forecasters
 
-__all__ = ["config", "data", "classification"]
+__all__ = ["config", "data", "classification", "panel", "evaluation", "forecasters"]
