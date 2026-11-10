@@ -143,6 +143,47 @@ def predict(model, encoders, sales, calendar, prices):
     return wide
 
 
+def _quantile_params(alpha):
+    params = _params()
+    params["objective"] = "quantile"
+    params["alpha"] = alpha
+    params.pop("tweedie_variance_power", None)
+    return params
+
+
+def train_quantiles(sales, calendar, prices, quantiles, window=None, num_boost_round=300):
+    window = window or config.ML_TRAIN_WINDOW_DAYS
+    start = config.TRAIN_LAST_DAY - window
+    day_indices = list(range(start, config.TRAIN_LAST_DAY))
+    frame = build_frame(sales, calendar, prices, day_indices, with_target=True, include_id=False)
+    encoders = _encoders(sales)
+    frame = _encode(frame, encoders)
+    dataset = lgb.Dataset(
+        frame[FEATURES],
+        label=frame["y"],
+        categorical_feature=config.ML_CATEGORICALS,
+        free_raw_data=False,
+    )
+    models = {}
+    for alpha in quantiles:
+        models[alpha] = lgb.train(_quantile_params(alpha), dataset, num_boost_round=num_boost_round)
+    return models, encoders
+
+
+def predict_quantiles(models, encoders, sales, calendar, prices):
+    day_indices = list(range(config.TRAIN_LAST_DAY, config.TRAIN_LAST_DAY + config.HORIZON))
+    frame = build_frame(sales, calendar, prices, day_indices, with_target=False)
+    features = _encode(frame.copy(), encoders)[FEATURES]
+    parts = []
+    for alpha, model in models.items():
+        preds = np.clip(model.predict(features), 0, None).reshape(len(sales), config.HORIZON)
+        wide = pd.DataFrame(preds, columns=panel.FCOLS)
+        wide.insert(0, "id", sales["id"].to_numpy())
+        wide.insert(1, "q", alpha)
+        parts.append(wide)
+    return pd.concat(parts, ignore_index=True)
+
+
 def save(wide, name="lightgbm"):
     config.ensure_dirs()
     path = config.OUTPUTS_DIR / f"forecast_{name}.parquet"
