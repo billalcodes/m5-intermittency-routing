@@ -6,20 +6,20 @@ from . import config, data
 FCOLS = [f"F{i}" for i in range(1, config.HORIZON + 1)]
 
 
-def training_matrix(sales):
-    return sales[data.train_day_columns(sales)].to_numpy()
+def training_matrix(sales, train_last=None):
+    return sales[data.train_day_columns(sales, train_last)].to_numpy()
 
 
-def test_actuals(sales):
-    cols = data.test_day_columns(sales)
+def test_actuals(sales, train_last=None):
+    cols = data.test_day_columns(sales, train_last)
     frame = pd.DataFrame(sales[cols].to_numpy(), columns=FCOLS)
     frame.insert(0, "id", sales["id"].to_numpy())
     return frame
 
 
-def long_for_statsforecast(sales, calendar, day_cols=None):
+def long_for_statsforecast(sales, calendar, day_cols=None, train_last=None):
     if day_cols is None:
-        day_cols = data.train_day_columns(sales)
+        day_cols = data.train_day_columns(sales, train_last)
     d2date = dict(zip(calendar["d"], calendar["date"]))
     long = sales.melt(id_vars=["id"], value_vars=day_cols, var_name="d", value_name="y")
     long["ds"] = long["d"].map(d2date)
@@ -27,8 +27,8 @@ def long_for_statsforecast(sales, calendar, day_cols=None):
     return long[["unique_id", "ds", "y"]]
 
 
-def rmsse_scale(sales):
-    matrix = training_matrix(sales).astype(float)
+def rmsse_scale(sales, train_last=None):
+    matrix = training_matrix(sales, train_last).astype(float)
     mask = matrix > 0
     has_demand = mask.any(axis=1)
     first = mask.argmax(axis=1)
@@ -45,8 +45,8 @@ def rmsse_scale(sales):
     return scales
 
 
-def dollar_weights(sales, prices, calendar):
-    last28 = data.train_day_columns(sales)[-config.HORIZON:]
+def dollar_weights(sales, prices, calendar, train_last=None):
+    last28 = data.train_day_columns(sales, train_last)[-config.HORIZON:]
     d2wk = dict(zip(calendar["d"], calendar["wm_yr_wk"]))
     weeks = [d2wk[d] for d in last28]
     lookup = prices[prices["wm_yr_wk"].isin(set(weeks))].set_index(

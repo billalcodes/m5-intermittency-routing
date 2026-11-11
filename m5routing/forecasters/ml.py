@@ -115,10 +115,11 @@ def _params():
     )
 
 
-def train(sales, calendar, prices, window=None, num_boost_round=400):
+def train(sales, calendar, prices, window=None, num_boost_round=400, train_last=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
     window = window or config.ML_TRAIN_WINDOW_DAYS
-    start = config.TRAIN_LAST_DAY - window
-    day_indices = list(range(start, config.TRAIN_LAST_DAY))
+    start = train_last - window
+    day_indices = list(range(start, train_last))
     frame = build_frame(sales, calendar, prices, day_indices, with_target=True, include_id=False)
     encoders = _encoders(sales)
     frame = _encode(frame, encoders)
@@ -132,8 +133,9 @@ def train(sales, calendar, prices, window=None, num_boost_round=400):
     return model, encoders
 
 
-def predict(model, encoders, sales, calendar, prices):
-    day_indices = list(range(config.TRAIN_LAST_DAY, config.TRAIN_LAST_DAY + config.HORIZON))
+def predict(model, encoders, sales, calendar, prices, train_last=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
+    day_indices = list(range(train_last, train_last + config.HORIZON))
     frame = build_frame(sales, calendar, prices, day_indices, with_target=False)
     encoded = _encode(frame.copy(), encoders)
     preds = model.predict(encoded[FEATURES])
@@ -151,10 +153,11 @@ def _quantile_params(alpha):
     return params
 
 
-def train_quantiles(sales, calendar, prices, quantiles, window=None, num_boost_round=300):
+def train_quantiles(sales, calendar, prices, quantiles, window=None, num_boost_round=300, train_last=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
     window = window or config.ML_TRAIN_WINDOW_DAYS
-    start = config.TRAIN_LAST_DAY - window
-    day_indices = list(range(start, config.TRAIN_LAST_DAY))
+    start = train_last - window
+    day_indices = list(range(start, train_last))
     frame = build_frame(sales, calendar, prices, day_indices, with_target=True, include_id=False)
     encoders = _encoders(sales)
     frame = _encode(frame, encoders)
@@ -170,8 +173,9 @@ def train_quantiles(sales, calendar, prices, quantiles, window=None, num_boost_r
     return models, encoders
 
 
-def predict_quantiles(models, encoders, sales, calendar, prices):
-    day_indices = list(range(config.TRAIN_LAST_DAY, config.TRAIN_LAST_DAY + config.HORIZON))
+def predict_quantiles(models, encoders, sales, calendar, prices, train_last=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
+    day_indices = list(range(train_last, train_last + config.HORIZON))
     frame = build_frame(sales, calendar, prices, day_indices, with_target=False)
     features = _encode(frame.copy(), encoders)[FEATURES]
     parts = []

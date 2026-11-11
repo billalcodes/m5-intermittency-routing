@@ -13,12 +13,12 @@ def _models():
     return [CrostonClassic(), CrostonSBA(), TSB(alpha_d=0.1, alpha_p=0.1)]
 
 
-def forecast_all(sales, calendar, h=None):
+def forecast_all(sales, calendar, h=None, train_last=None):
     h = h or config.HORIZON
     warnings.filterwarnings("ignore")
     parts = []
     for _, group in sales.groupby("store_id", sort=False):
-        long = panel.long_for_statsforecast(group, calendar)
+        long = panel.long_for_statsforecast(group, calendar, train_last=train_last)
         engine = StatsForecast(models=_models(), freq="D", n_jobs=1)
         parts.append(engine.forecast(df=long, h=h))
     return pd.concat(parts, ignore_index=True)

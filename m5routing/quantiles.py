@@ -8,16 +8,16 @@ QUANTILES = [0.005, 0.025, 0.165, 0.25, 0.5, 0.75, 0.835, 0.975, 0.995]
 TAILS = [0.005, 0.995]
 
 
-def _active_segments(sales):
-    matrix = panel.training_matrix(sales).astype(float)
+def _active_segments(sales, train_last=None):
+    matrix = panel.training_matrix(sales, train_last).astype(float)
     mask = matrix > 0
     has_demand = mask.any(axis=1)
     first = mask.argmax(axis=1)
     return matrix, has_demand, first
 
 
-def spl_scale(sales):
-    matrix, has_demand, first = _active_segments(sales)
+def spl_scale(sales, train_last=None):
+    matrix, has_demand, first = _active_segments(sales, train_last)
     scales = np.full(matrix.shape[0], np.nan)
     for i in range(matrix.shape[0]):
         if not has_demand[i]:
@@ -31,8 +31,8 @@ def spl_scale(sales):
     return scales
 
 
-def daily_dispersion(sales):
-    matrix, has_demand, first = _active_segments(sales)
+def daily_dispersion(sales, train_last=None):
+    matrix, has_demand, first = _active_segments(sales, train_last)
     mean = np.full(matrix.shape[0], np.nan)
     var = np.full(matrix.shape[0], np.nan)
     for i in range(matrix.shape[0]):
@@ -57,11 +57,11 @@ def _quantile_values(mu, phi, q):
     return np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
 
 
-def point_to_quantiles(point_wide, sales, quantiles=QUANTILES):
+def point_to_quantiles(point_wide, sales, quantiles=QUANTILES, train_last=None):
     ids = sales["id"].to_numpy()
     aligned = panel.align_to(point_wide, ids)
     mu = aligned["F1"].to_numpy().astype(float)
-    phi = daily_dispersion(sales)
+    phi = daily_dispersion(sales, train_last)
     parts = []
     for q in quantiles:
         values = _quantile_values(mu, phi, q)
@@ -92,9 +92,9 @@ def _pinball(actual, forecast, q):
     return np.where(diff >= 0, q * diff, (q - 1.0) * diff)
 
 
-def scaled_pinball(sales, quantile_long, scale, quantiles=QUANTILES):
+def scaled_pinball(sales, quantile_long, scale, quantiles=QUANTILES, train_last=None):
     ids = sales["id"].to_numpy()
-    actuals = panel.test_actuals(sales)[panel.FCOLS].to_numpy().astype(float)
+    actuals = panel.test_actuals(sales, train_last)[panel.FCOLS].to_numpy().astype(float)
     rows = []
     for q in quantiles:
         wide = panel.align_to(quantile_long[quantile_long["q"] == q].drop(columns="q"), ids)

@@ -20,14 +20,17 @@ def day_columns(sales):
     return [c for c in sales.columns if c.startswith("d_")]
 
 
-def train_day_columns(sales):
+def train_day_columns(sales, train_last=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
     available = set(sales.columns)
-    return [f"d_{i}" for i in range(1, config.TRAIN_LAST_DAY + 1) if f"d_{i}" in available]
+    return [f"d_{i}" for i in range(1, train_last + 1) if f"d_{i}" in available]
 
 
-def test_day_columns(sales):
+def test_day_columns(sales, train_last=None, horizon=None):
+    train_last = train_last or config.TRAIN_LAST_DAY
+    horizon = horizon or config.HORIZON
     available = set(sales.columns)
-    return [c for c in config.TEST_DAYS if c in available]
+    return [f"d_{i}" for i in range(train_last + 1, train_last + 1 + horizon) if f"d_{i}" in available]
 
 
 def day_to_date(calendar):

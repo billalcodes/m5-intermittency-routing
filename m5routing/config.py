@@ -15,6 +15,7 @@ ID_COLUMNS = ["id", "item_id", "dept_id", "cat_id", "store_id", "state_id"]
 HORIZON = 28
 TRAIN_LAST_DAY = 1913
 TEST_DAYS = [f"d_{i}" for i in range(TRAIN_LAST_DAY + 1, TRAIN_LAST_DAY + 1 + HORIZON)]
+VAL_TRAIN_LAST_DAY = TRAIN_LAST_DAY - HORIZON
 
 ADI_THRESHOLD = 1.32
 CV2_THRESHOLD = 0.49

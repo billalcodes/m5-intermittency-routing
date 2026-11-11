@@ -6,8 +6,8 @@ from . import config, data, panel, quantiles
 SERVICE_LEVELS = [0.50, 0.75, 0.90, 0.95, 0.975, 0.99, 0.995]
 
 
-def series_price(sales, prices, calendar):
-    test_days = data.test_day_columns(sales)
+def series_price(sales, prices, calendar, train_last=None):
+    test_days = data.test_day_columns(sales, train_last)
     d2wk = dict(zip(calendar["d"], calendar["wm_yr_wk"]))
     weeks = sorted({d2wk[d] for d in test_days})
     sub = prices[prices["wm_yr_wk"].isin(weeks)]
@@ -16,8 +16,8 @@ def series_price(sales, prices, calendar):
     return np.nan_to_num(mean_price.reindex(keys).to_numpy(), nan=0.0)
 
 
-def statistical_order_levels(point_wide, sales, taus):
-    long = quantiles.point_to_quantiles(point_wide, sales, list(taus))
+def statistical_order_levels(point_wide, sales, taus, train_last=None):
+    long = quantiles.point_to_quantiles(point_wide, sales, list(taus), train_last=train_last)
     return {tau: long[long["q"] == tau].drop(columns="q").reset_index(drop=True) for tau in taus}
 
 
@@ -40,9 +40,9 @@ def ml_order_levels(quantile_long, taus, ids):
     return levels
 
 
-def newsvendor_cost(sales, order_wide, tau, price):
+def newsvendor_cost(sales, order_wide, tau, price, train_last=None):
     ids = sales["id"].to_numpy()
-    actual = panel.test_actuals(sales)[panel.FCOLS].to_numpy().astype(float)
+    actual = panel.test_actuals(sales, train_last)[panel.FCOLS].to_numpy().astype(float)
     stock = panel.align_to(order_wide, ids)[panel.FCOLS].to_numpy().astype(float)
     excess = np.maximum(stock - actual, 0.0)
     shortfall = np.maximum(actual - stock, 0.0)
@@ -64,11 +64,11 @@ def newsvendor_cost(sales, order_wide, tau, price):
     )
 
 
-def simulate(sales, order_levels_by_method, taus, price):
+def simulate(sales, order_levels_by_method, taus, price, train_last=None):
     parts = []
     for method, by_tau in order_levels_by_method.items():
         for tau in taus:
-            frame = newsvendor_cost(sales, by_tau[tau], tau, price)
+            frame = newsvendor_cost(sales, by_tau[tau], tau, price, train_last)
             frame["method"] = method
             frame["tau"] = tau
             parts.append(frame)
