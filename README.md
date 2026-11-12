@@ -2,7 +2,7 @@
 
 Route each Walmart (M5) product-store series to either a Croston-family statistical method
 or a machine-learning method by its demand pattern, then measure the result on **inventory
-cost** and **extreme-tail accuracy** — not accuracy alone.
+cost** and **extreme-tail accuracy** - not accuracy alone.
 
 Everything is reproducible in Python. The notebooks are already run (results and figures are
 saved inside them), so you can **just open a notebook to read it**, or re-run it to reproduce.
@@ -35,7 +35,7 @@ Or run one headless from the terminal:
 PYTHONPATH="$PWD" uv run jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_loading.ipynb
 ```
 
-**Run them in order 01 -> 11** — each stage reads the previous stage's files in `outputs/`.
+**Run them in order 01 -> 11** - each stage reads the previous stage's files in `outputs/`.
 Two notebooks are slow because they train nine gradient-boosted models: **06 (~9 min)** and
 **10 (~9 min)**. Everything else is seconds to ~1 minute.
 
